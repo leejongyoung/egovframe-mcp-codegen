@@ -37,6 +37,7 @@ async function scaffold(outputPath, projectPath) {
         BOARD_ID VARCHAR(20) NOT NULL PRIMARY KEY,
         TITLE VARCHAR(200) NOT NULL,
         OPENED_ON DATE,
+        POSTED_AT DATETIME,
         CREATED_AT TIMESTAMP
       )`,
     });
@@ -48,6 +49,7 @@ async function scaffold(outputPath, projectPath) {
         ARTICLE_ID VARCHAR(20) NOT NULL PRIMARY KEY,
         BOARD_ID VARCHAR(20) NOT NULL,
         TITLE VARCHAR(200) NOT NULL,
+        POSTED_AT DATETIME,
         PUBLISHED_ON DATE,
         EDITED_AT TIMESTAMP,
         FOREIGN KEY (BOARD_ID) REFERENCES BOARD (BOARD_ID)
