@@ -102,6 +102,27 @@ describe("생성된 DDL 의 scale", () => {
     expect(await read("src/main/resources/db/migrations/cubrid/employeedb.sql")).toMatch(/SALARY\s+NUMERIC\(12,2\)/);
   });
 
+  it("같은 시드에서 VARCHAR2 길이와 인용된 기본값, NUMBER의 소수 자릿수를 함께 보존한다", async () => {
+    await generateScaffoldProject({
+      projectName: "hr-app",
+      packageName: "egovframework.example.employee",
+      outputPath: tmpRoot,
+      entityName: "Employee",
+      ddl: `CREATE TABLE EMPLOYEE (
+        ID VARCHAR2(20 BYTE) PRIMARY KEY,
+        NAME VARCHAR2(20 CHAR) DEFAULT 'O''Brien',
+        SALARY NUMBER (12, 2)
+      )`,
+      description: "",
+      projectType: "boot",
+      stackVersion: "5.1",
+    });
+    const seed = await read("src/main/resources/db/employeedb.sql");
+    expect(seed).toContain("ID VARCHAR(20) NOT NULL PRIMARY KEY");
+    expect(seed).toContain("NAME VARCHAR(20) DEFAULT 'O''Brien'");
+    expect(seed).toContain("SALARY NUMERIC(12,2)");
+  });
+
   it("egov_add_entity 의 테이블 추가 SQL 에도 scale 이 남는다", async () => {
     await generateScaffoldProject({
       projectName: "hr-app",

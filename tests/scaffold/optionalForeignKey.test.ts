@@ -38,7 +38,8 @@ describe.each(stacks)("$stackVersion $projectType 선택 외래키 바인딩", (
     await egovAddEntity({
       projectPath, packageName: "egovframework.example.student", entityName: "Student", withAttachment: false,
       ddl: `CREATE TABLE STUDENT (
-        STUDENT_ID VARCHAR(32) PRIMARY KEY, JOIN_DT DATE, NOTE VARCHAR(80),
+        STUDENT_ID VARCHAR(32) PRIMARY KEY, JOIN_DT DATE, CREATED_AT DATETIME, UPDATED_AT TIMESTAMP,
+        NAME VARCHAR(80) NOT NULL, NOTE VARCHAR(80),
         DEPT_ID VARCHAR(32), ALT_ID VARCHAR(32), HOME_ID VARCHAR(32) NOT NULL, ROOM_ID INT,
         FOREIGN KEY (DEPT_ID) REFERENCES DEPARTMENT(DEPT_ID),
         FOREIGN KEY (ALT_ID) REFERENCES DEPARTMENT(DEPT_ID),
@@ -57,6 +58,16 @@ describe.each(stacks)("$stackVersion $projectType 선택 외래키 바인딩", (
     } else {
       expect(student).toContain('setValue("".equals(text) ? null : text)');
       expect(student).toContain("registerCustomEditor(Date.class,");
+    }
+    if (stackVersion === "5.1") {
+      expect(student).toContain('registerCustomEditor(java.util.Date.class, "createdAt",');
+      expect(student).toContain("registerCustomEditor(Timestamp.class,");
+      const form = await fs.readFile(path.join(projectPath,
+        "src/main/resources/templates/thymeleaf/student/egovStudentRegister.html"), "utf8");
+      expect(form).toContain('th:field="*{createdAt}"');
+      expect(form).toContain('th:field="*{updatedAt}"');
+      expect(form).toContain("confirm.required.student.name");
+      expect(form).not.toContain("confirm.required.student.note");
     }
   });
 });
