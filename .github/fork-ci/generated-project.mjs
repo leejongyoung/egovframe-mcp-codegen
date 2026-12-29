@@ -36,6 +36,8 @@ async function scaffold(outputPath, projectPath) {
       ddl: `CREATE TABLE BOARD (
         BOARD_ID VARCHAR(20) NOT NULL PRIMARY KEY,
         TITLE VARCHAR(200) NOT NULL,
+        AUTHOR VARCHAR2(20 CHAR) DEFAULT 'O''Brien',
+        PRICE NUMBER (12, 2),
         OPENED_ON DATE,
         POSTED_AT DATETIME,
         CREATED_AT TIMESTAMP
@@ -48,11 +50,13 @@ async function scaffold(outputPath, projectPath) {
       ddl: `CREATE TABLE ARTICLE (
         ARTICLE_ID VARCHAR(20) NOT NULL PRIMARY KEY,
         BOARD_ID VARCHAR(20) NOT NULL,
+        RELATED_BOARD_ID VARCHAR(20),
         TITLE VARCHAR(200) NOT NULL,
         POSTED_AT DATETIME,
         PUBLISHED_ON DATE,
         EDITED_AT TIMESTAMP,
-        FOREIGN KEY (BOARD_ID) REFERENCES BOARD (BOARD_ID)
+        FOREIGN KEY (BOARD_ID) REFERENCES BOARD (BOARD_ID),
+        FOREIGN KEY (RELATED_BOARD_ID) REFERENCES BOARD (BOARD_ID)
       )`,
     });
   } finally {
@@ -61,6 +65,13 @@ async function scaffold(outputPath, projectPath) {
 }
 
 function compile(projectPath) {
+  const seed = readFileSync(join(projectPath, "src/main/resources/db/boarddb.sql"), "utf8");
+  assert.match(seed, /AUTHOR\s+VARCHAR\(20\) DEFAULT 'O''Brien'/);
+  assert.match(seed, /PRICE\s+NUMERIC\(12,2\)/);
+  const controller = readFileSync(join(projectPath,
+    "src/main/java/egovframework/example/article/web/EgovArticleController.java"), "utf8");
+  assert.match(controller, /registerCustomEditor\(String\.class, "relatedBoardId",/);
+  assert.doesNotMatch(controller, /registerCustomEditor\(String\.class, "boardId",/);
   const pom = readFileSync(join(projectPath, "pom.xml"), "utf8");
   const packaging = projectType === "boot" ? "jar" : "war";
   assert.ok(pom.includes(`<packaging>${packaging}</packaging>`), `Expected ${stack} to produce a ${packaging} project`);
