@@ -43,10 +43,16 @@ describe("DDL 파서의 scale", () => {
     expect(price.scale).toBe(2);
   });
 
-  it("레거시 파서도 NUMBER(10,2) 의 scale 을 추출한다", () => {
-    const r = parseDDL("CREATE TABLE t (ID VARCHAR2(20) NOT NULL PRIMARY KEY, PRICE NUMBER(10,2))");
+  it("NUMBER의 소수 자릿수가 0이면 기존 정수 타입을 유지한다", () => {
+    const r = parseDDL("CREATE TABLE t (ID NUMBER(8,0) PRIMARY KEY)");
+    expect(r.attributes[0].javaType).toBe("java.lang.Integer");
+  });
+
+  it.each(["NUMBER(10,2)", "NUMBER (10, 2)"])("%s 금액을 BigDecimal로 매핑한다", (type) => {
+    const r = parseDDL(`CREATE TABLE t (ID VARCHAR2(20) NOT NULL PRIMARY KEY, PRICE ${type})`);
     expect(r.parserUsed).toBe("legacy");
     const price = r.attributes.find((a) => a.columnName === "PRICE")!;
+    expect(price.javaType).toBe("java.math.BigDecimal");
     expect(price.maxLength).toBe(10);
     expect(price.scale).toBe(2);
   });
