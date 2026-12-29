@@ -106,8 +106,9 @@ export function parseDDLLegacy(ddl: string): ParsedDDLCore {
 		const defSansComment = inlineCommentMatch ? columnDef.replace(inlineCommentMatch[0], " ") : columnDef
 
 		// NUMBER (12, 2) 처럼 괄호 안팎에 공백이 있어도 precision과 scale을 함께 읽는다.
+		// VARCHAR2(20 CHAR)처럼 단위가 뒤따라도 첫 번째 숫자는 길이로 유지한다.
 		const [, name, type, precision, fraction] =
-			/^(\S+)(?:\s+(\w+)(?:\s*\(\s*(\d+)(?:\s*,\s*(\d+))?\s*\))?)?/.exec(columnDef) ?? []
+			/^(\S+)(?:\s+(\w+)(?:\s*\(\s*(\d+)(?:\s*,\s*(\d+)\s*\))?)?)?/.exec(columnDef) ?? []
 		const columnName = name?.replace(/[`"']/g, "")
 		const dataType = type?.toUpperCase()
 
