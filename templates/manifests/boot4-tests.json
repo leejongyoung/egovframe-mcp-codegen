@@ -1,0 +1,6 @@
+{
+  "name": "boot4-tests",
+  "files": [
+    { "template": "boot50/java/EgovBootApplicationTests.hbs", "output": "src/test/java/{{basePackagePath}}/EgovBootApplicationTests.java" }
+  ]
+}

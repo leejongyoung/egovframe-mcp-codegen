@@ -62,9 +62,12 @@ DDL 로 표준프레임워크 프로젝트 전체를 새로 생성합니다.
 | `ddl` | string | 필수 | `CREATE TABLE` 문 |
 | `projectType` | `"boot"` \| `"war"` | 선택 | `boot` 또는 `war`. 생략하면 서버가 사용자에게 묻습니다. |
 | `stackVersion` | `"5.1"` \| `"4.3"` | 선택 | `5.1` 또는 `4.3`. 생략하면 서버가 사용자에게 묻습니다. |
+| `springBootVersion` | `"4.1.4"` \| `"4.2.1"` | 선택 | 5.1 Boot에서만 Spring Framework 7 호환성을 실험합니다. 생략하면 기존 버전을 유지합니다. |
 | `withAttachment` | boolean | 선택 | 첫 엔티티에 첨부파일을 연결할지 여부. 생략하면 서버가 사용자에게 묻습니다. Boot 에서만 지원합니다. |
 
 `outputPath` 아래에 같은 이름의 비어 있지 않은 폴더가 있으면 거부합니다. WAR 와 5.1 의 조합은 지원하지 않습니다.
+
+개인 포크에서 Spring Boot 4를 시험하려면 요청에 `"springBootVersion": "4.1.4"`(재현용) 또는 `"springBootVersion": "4.2.1"`(운영 후보 평가용)을 추가합니다. 이때 스택 선택 질문 없이 5.1 Boot로 생성합니다. 공식 지원이나 운영 적합성을 뜻하지 않습니다. 생성된 프로젝트에서 `mvn verify`로 HSQLDB 기반 목록과 CSRF 동작을 시험합니다. 컴파일 기준은 Java 17입니다.
 
 ### `egov_add_entity`
 

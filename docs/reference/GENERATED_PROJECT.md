@@ -16,7 +16,9 @@
 | 보안 설정 | Spring Security (헤더, CSRF, 방화벽, CORS) | 없음 | 없음 |
 | 첨부파일 | 지원 | 지원 | 지원하지 않음 |
 
-의존성의 버전은 부모 POM 이 관리하므로, 생성되는 `pom.xml` 의 의존성에는 버전을 적지 않습니다.
+기본 스택의 의존성 버전은 부모 POM이 관리합니다.
+
+개인 포크에서 5.1 Boot의 `springBootVersion` 을 `4.1.4` 또는 `4.2.1` 로 지정하면 `org.springframework.boot:spring-boot-starter-parent` 를 상속하고 eGovFrame 실행환경과 MyBatis-Spring 버전을 별도로 지정합니다. 공식 지원 조합이 아닙니다. `mvn verify`는 Java 17 기준으로 컴파일하고 `src/test/java` 의 MVC 테스트로 HSQLDB 목록 조회, 등록 화면과 CSRF 거부 동작을 확인합니다.
 
 ## 디렉터리 구조
 

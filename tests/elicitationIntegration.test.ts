@@ -12,7 +12,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { ElicitRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 import { generateScaffoldProject } from "../src/utils/scaffold/scaffoldGenerator.js";
-import { detectAttachFileInfra } from "../src/utils/scaffold/projectDetector.js";
+import { detectAttachFileInfra, detectProjectStack } from "../src/utils/scaffold/projectDetector.js";
 
 const SERVER_ENTRY = fileURLToPath(new URL("../build/index.js", import.meta.url));
 const TIMEOUT = { timeout: 120_000 };
@@ -95,6 +95,41 @@ beforeEach(async () => {
 afterEach(async () => {
   await Promise.all(clients.splice(0).map((c) => c.close()));
   await fs.remove(tmpRoot);
+});
+
+describe("egov_scaffold_project — Spring Boot 4", () => {
+  it.each(["4.1.4", "4.2.1"])("Boot %s 선택은 해당 프로젝트에만 적용합니다", async (springBootVersion) => {
+    const { client } = await connect();
+    const result = await client.callTool({
+      name: "egov_scaffold_project",
+      arguments: scaffoldArgs({ stackVersion: undefined, springBootVersion, withAttachment: true }),
+    }, undefined, TIMEOUT);
+    expect(result.isError).toBeFalsy();
+    expect(text(result)).toContain(`Spring Boot ${springBootVersion}`);
+    expect(text(result)).not.toContain("Spring Boot 3");
+    expect(detectProjectStack(projectDir)).toMatchObject({ stackVersion: "5.1", springBootVersion });
+    expect(detectAttachFileInfra(projectDir).present).toBe(true);
+
+    const next = await client.callTool({
+      name: "egov_scaffold_project",
+      arguments: scaffoldArgs({ projectName: "ordinary-app", withAttachment: false }),
+    }, undefined, TIMEOUT);
+    expect(next.isError).toBeFalsy();
+    const ordinary = path.join(tmpRoot, "ordinary-app");
+    expect(await parentArtifactId(ordinary)).toBe("egovframe-boot-starter-parent");
+    expect(await fs.pathExists(path.join(ordinary, "src/test"))).toBe(false);
+  });
+
+  it.each(["boot", "war"])("4.3 %s에 Boot 4를 요청하면 파일을 만들지 않습니다", async (projectType) => {
+    const { client } = await connect();
+    const result = await client.callTool({
+      name: "egov_scaffold_project",
+      arguments: scaffoldArgs({ projectType, stackVersion: "4.3", springBootVersion: "4.2.1", withAttachment: false }),
+    }, undefined, TIMEOUT);
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain("springBootVersion");
+    expect(await fs.pathExists(projectDir)).toBe(false);
+  });
 });
 
 describe("egov_scaffold_project — withAttachment 확인", () => {

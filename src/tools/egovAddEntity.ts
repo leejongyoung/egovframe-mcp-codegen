@@ -619,6 +619,7 @@ export async function egovAddEntity(rawParams: unknown): Promise<string> {
       description: params.description,
       projectType: detected.projectType,
       stackVersion: detected.stackVersion,
+      springBootVersion: detected.springBootVersion,
       isPrimaryEntity: false,
     };
 

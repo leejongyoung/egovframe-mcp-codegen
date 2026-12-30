@@ -6,10 +6,11 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-const [stackVersion, projectType] = process.argv.slice(2);
+const [stackVersion, projectType, springBootVersion] = process.argv.slice(2);
 const stack = `${stackVersion} ${projectType}`;
-if (!["5.1 boot", "4.3 boot", "4.3 war"].includes(stack)) {
-  throw new Error("Usage: node .github/fork-ci/generated-project.mjs <5.1 boot | 4.3 boot | 4.3 war>");
+if (!["5.1 boot", "4.3 boot", "4.3 war"].includes(stack)
+    || (springBootVersion !== undefined && (stack !== "5.1 boot" || !["4.1.4", "4.2.1"].includes(springBootVersion)))) {
+  throw new Error("Usage: node .github/fork-ci/generated-project.mjs <5.1 boot [4.1.4 | 4.2.1] | 4.3 boot | 4.3 war>");
 }
 
 const projectName = "board-app";
@@ -30,7 +31,7 @@ async function scaffold(outputPath, projectPath) {
       args: [join(import.meta.dirname, "../../build/index.js")],
     }));
     await generate("egov_scaffold_project", {
-      outputPath, projectName, stackVersion, projectType,
+      outputPath, projectName, stackVersion, projectType, springBootVersion,
       packageName: "egovframework.example.board",
       entityName: "Board",
       ddl: `CREATE TABLE BOARD (
@@ -75,7 +76,11 @@ function compile(projectPath) {
   const pom = readFileSync(join(projectPath, "pom.xml"), "utf8");
   const packaging = projectType === "boot" ? "jar" : "war";
   assert.ok(pom.includes(`<packaging>${packaging}</packaging>`), `Expected ${stack} to produce a ${packaging} project`);
-  execFileSync("mvn", ["-B", "-ntp", "-V", "compile"], { cwd: projectPath, stdio: "inherit" });
+  if (springBootVersion) {
+    assert.ok(pom.includes(`<version>${springBootVersion}</version>`), `Expected Spring Boot ${springBootVersion}`);
+  }
+  const goals = springBootVersion ? ["-DfailIfNoTests=true", "verify"] : ["compile"];
+  execFileSync("mvn", ["-B", "-ntp", "-V", ...goals], { cwd: projectPath, stdio: "inherit" });
 
   // A successful Maven invocation alone doesn't guarantee both entities were compiled.
   const java = stackVersion === "5.1" ? 17 : 8;

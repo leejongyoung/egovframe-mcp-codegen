@@ -1,0 +1,45 @@
+package {{basePackage}};
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("hsql")
+class EgovBootApplicationTests {
+
+	@Autowired
+	private MockMvc mvc;
+
+	@Test
+	void lists{{entityName}}FromDatabase() throws Exception {
+		mvc.perform(get("/"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("{{entityModule}}/egov{{entityName}}List"))
+				.andExpect(model().attributeExists("resultList", "paginationInfo"));
+	}
+
+	@Test
+	void opens{{entityName}}FormWithCsrf() throws Exception {
+		mvc.perform(post("/add{{entityName}}View.do").with(csrf()))
+				.andExpect(status().isOk())
+				.andExpect(view().name("{{entityModule}}/egov{{entityName}}Register"));
+	}
+
+	@Test
+	void rejects{{entityName}}FormWithoutCsrf() throws Exception {
+		mvc.perform(post("/add{{entityName}}View.do"))
+				.andExpect(status().isForbidden());
+	}
+}

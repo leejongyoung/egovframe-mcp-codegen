@@ -80,6 +80,7 @@ server.registerTool(
         .describe(
           "eGovFrame 스택 버전. '5.1' = Spring Boot 3 / Java 17 / Jakarta, '4.3' = Spring Boot 2.7 / Java 8 / javax. 사용자가 요청에서 버전을 밝히지 않았다면 이 인자를 생략하세요 — 임의로 채우면 안 됩니다. 생략하면 서버가 사용자에게 직접 확인하고(projectType 도 생략됐으면 5.1 Boot / 4.3 Boot / 4.3 WAR 중 선택), projectType='war' 면 묻지 않고 4.3 으로 확정합니다. WAR + '5.1' 은 거부됩니다 (WAR 는 '4.3' 만 지원). 구 명칭 '5.0' 은 더 이상 받지 않으므로 '5.1' 을 사용하세요.",
         ),
+      springBootVersion: ScaffoldInputSchema.shape.springBootVersion,
       normalizeDdl: z
         .boolean()
         .optional()
@@ -106,7 +107,7 @@ server.registerTool(
       const decision = await resolveScaffoldDecision({
         server: server.server,
         projectType: args.projectType,
-        stackVersion: args.stackVersion,
+        stackVersion: args.springBootVersion ? valid.data.stackVersion : args.stackVersion,
         withAttachment: args.withAttachment,
         signal: extra.signal,
       });

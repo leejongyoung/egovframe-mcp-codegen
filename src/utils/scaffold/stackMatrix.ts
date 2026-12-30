@@ -25,6 +25,9 @@ import { fileURLToPath } from "url";
 export type ProjectType = "boot" | "war";
 export type StackVersion = "4.3" | "5.1";
 
+export const SPRING_BOOT_4_VERSIONS = ["4.1.4", "4.2.1"] as const;
+export type SpringBoot4Version = (typeof SPRING_BOOT_4_VERSIONS)[number];
+
 export interface StackEntry {
   projectType: ProjectType;
   stackVersion: StackVersion;
@@ -55,6 +58,8 @@ export interface StackEntry {
    * `manifestLoader.resolveManifest(manifest, ctx)` 가 이 경로를 읽어 최종 파일 매핑을 만든다.
    */
   manifest: string;
+  /** 선택한 런타임에만 필요한 테스트 파일 매니페스트입니다. */
+  testManifest?: string;
   /**
    * `egov_add_entity` 전용 마이그레이션 SQL 템플릿 경로 (templates/ 기준 상대경로).
    *
@@ -237,6 +242,23 @@ export function resolveStack(
     );
   }
   return entry;
+}
+
+/** 캐시된 5.1 스택은 그대로 두고 요청한 프로젝트에만 Boot 부모를 적용합니다. */
+export function withSpringBoot4(stack: StackEntry, version: SpringBoot4Version): StackEntry {
+  if (stack.projectType !== "boot" || stack.stackVersion !== "5.1" || !SPRING_BOOT_4_VERSIONS.includes(version)) {
+    throw new Error("Spring Boot 4 실험 대상은 5.1 Boot에서만 선택할 수 있습니다.");
+  }
+  return {
+    ...stack,
+    springBoot: version,
+    rteVersion: stack.egovframe,
+    starterParentGroupId: "org.springframework.boot",
+    starterParentArtifactId: "spring-boot-starter-parent",
+    starterParentVersion: version,
+    frameworkLabel: `Spring Boot ${version} / Spring Framework 7 (eGovFrame ${stack.egovframe} 호환성 실험)`,
+    testManifest: "manifests/boot4-tests.json",
+  };
 }
 
 function validateMatrix(file: StackMatrixFile, source: string): void {

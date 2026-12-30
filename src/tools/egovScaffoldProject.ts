@@ -7,6 +7,7 @@
 import path from "node:path";
 import { z } from "zod";
 import { generateScaffoldProject } from "../utils/scaffold/scaffoldGenerator.js";
+import { SPRING_BOOT_4_VERSIONS } from "../utils/scaffold/stackMatrix.js";
 import {
   formatNormalizationReport,
   normalizeDdl,
@@ -71,6 +72,9 @@ export const ScaffoldInputSchema = z
      * (WAR → '4.3', Boot → '5.1'). 이 기본값은 이 함수를 직접 호출하는 경로(테스트 등)만을 위한 것이다.
      */
     stackVersion: z.enum(["4.3", "5.1"]).optional(),
+    springBootVersion: z.enum(SPRING_BOOT_4_VERSIONS).optional().describe(
+      "5.1 Boot 전용 Spring Framework 7 호환성 실험입니다. 4.1.4는 재현용, 4.2.1은 운영 후보 평가용입니다. 공식 지원 조합이 아니며, 생략하면 기존 스택을 사용합니다.",
+    ),
     /**
      * scaffold 진입 전 DDL 정규화(케이스/공백/인용부호) 수행 여부 (기본 true).
      * 의미를 바꾸지 않는 보수적 변환만 수행하므로 끄지 않는 것을 권장한다.
@@ -96,6 +100,13 @@ export const ScaffoldInputSchema = z
         path: ["stackVersion"],
         message:
           "projectType='war' 는 stackVersion='4.3' 만 지원합니다. WAR + 5.1 조합은 허용되지 않습니다.",
+      });
+    }
+    if (v.springBootVersion && (v.projectType !== "boot" || v.stackVersion === "4.3")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["springBootVersion"],
+        message: "Spring Boot 4 실험 대상은 5.1 Boot에서만 선택할 수 있습니다.",
       });
     }
     if (v.withAttachment && v.projectType !== "boot") {
@@ -163,6 +174,7 @@ export async function egovScaffoldProject(rawParams: unknown): Promise<string> {
       description: params.description,
       projectType: params.projectType,
       stackVersion,
+      springBootVersion: params.springBootVersion,
       withAttachment: params.withAttachment,
     });
 
@@ -201,12 +213,16 @@ export async function egovScaffoldProject(rawParams: unknown): Promise<string> {
       `✅ ${egovLabel} ${isWar ? "WAR" : "Spring Boot"} 프로젝트 생성 완료!`,
       ``,
       `📁 프로젝트: ${result.projectDir}`,
-      `📦 ${result.frameworkVersion} (${egovLabel} 표준)`,
+      params.springBootVersion
+        ? `📦 ${result.frameworkVersion} — 공식 지원 조합이 아닙니다.`
+        : `📦 ${result.frameworkVersion} (${egovLabel} 표준)`,
       `🏷️  엔티티: ${result.entityName} (테이블: ${result.tableName})`,
       `📄 생성된 파일 수: ${result.fileCount}`,
       `🔧 타입: ${
         isWar
           ? "WAR (JSP + XML Spring Config + Tomcat 배포)"
+          : params.springBootVersion
+          ? "Spring Boot 4 JAR (Java 17 + Jakarta + Thymeleaf + KRDS)"
           : isBoot50
           ? "Spring Boot 3 JAR (Thymeleaf Spring6 + Jakarta + KRDS)"
           : "Spring Boot JAR (Thymeleaf + Java Config)"

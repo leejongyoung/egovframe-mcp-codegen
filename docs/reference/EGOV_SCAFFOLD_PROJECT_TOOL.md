@@ -16,6 +16,7 @@
 | `ddl` | string | 필수 | 첫 엔티티의 `CREATE TABLE` 문입니다. 컬럼과 테이블의 COMMENT 는 화면 라벨로 쓰입니다. [DDL 입력 규칙](./DDL_INPUT.md) 참조 |
 | `projectType` | `boot` \| `war` | 선택 | `boot` 는 Spring Boot 실행 JAR, `war` 는 JSP 와 Tomcat 을 쓰는 WAR 입니다. 사용자가 밝히지 않았으면 생략합니다. |
 | `stackVersion` | `5.1` \| `4.3` | 선택 | 표준프레임워크 버전입니다. 사용자가 밝히지 않았으면 생략합니다. `5.0` 은 받지 않습니다. |
+| `springBootVersion` | `4.1.4` \| `4.2.1` | 선택 | 5.1 Boot에서만 Spring Framework 7 호환성을 실험합니다. `4.1.4`는 재현용, `4.2.1`은 운영 후보 평가용입니다. 생략하면 기존 버전을 유지합니다. |
 | `withAttachment` | boolean | 선택 | `true` 이면 첫 엔티티에 첨부파일을 연결하고 첨부파일 인프라를 함께 설치합니다. 사용자가 밝히지 않았으면 생략합니다. Boot 에서만 지원합니다. |
 | `normalizeDdl` | boolean | 선택 | DDL 의 대소문자, 공백, 따옴표를 정리하고 정리한 내용을 결과에 첨부합니다. 기본값은 `true` 입니다. |
 | `description` | string | 선택 | 프로젝트의 한 줄 설명입니다. 생략하면 `eGovFrame <버전> <엔티티> Project` 로 채웁니다. |
@@ -27,6 +28,7 @@
 | 호출 형태 | 서버의 동작 |
 |-----------|-------------|
 | `projectType='war'` | 질문하지 않습니다. `stackVersion` 은 `4.3`, `withAttachment` 는 `false` 로 정합니다. |
+| `springBootVersion` 을 지정 | 5.1 Boot로 정하고, `withAttachment` 를 생략한 경우에만 첨부파일 포함 여부를 묻습니다. |
 | `stackVersion` 과 `withAttachment` 를 모두 지정 | 질문하지 않습니다. `projectType` 을 생략했으면 `boot` 로 봅니다. |
 | `projectType` 과 `stackVersion` 을 생략 | 5.1 Boot, 4.3 Boot, 4.3 WAR 가운데 하나를 고르게 합니다. Boot 를 골랐고 `withAttachment` 도 생략했으면 첨부파일 포함 여부를 이어서 묻습니다. WAR 를 고르면 첨부파일 질문 없이 생성합니다. |
 | `projectType='boot'` 이고 나머지를 생략 | 버전과 첨부파일 포함 여부를 하나의 질문 화면에서 함께 묻습니다. |
@@ -48,13 +50,14 @@
 | `projectType='war'` 와 `stackVersion='5.1'` | 거부합니다. WAR 는 4.3 만 지원합니다. |
 | `projectType='war'` 와 `withAttachment=true` | 거부합니다. 첨부파일은 Boot 에서만 지원합니다. |
 | `stackVersion='5.0'` | 거부합니다. `5.1` 을 사용합니다. |
+| `springBootVersion` 과 `projectType='war'` 또는 `stackVersion='4.3'` 을 함께 지정 | 거부합니다. 4.3 프로젝트는 기존 Java 8 경로로만 생성합니다. |
 | `outputPath` 아래에 `projectName` 과 같은 이름의 비어 있지 않은 폴더가 있음 | 아무 파일도 쓰지 않고 거부합니다. 기존 프로젝트에 기능을 더하려면 `egov_add_entity` 등을 사용합니다. |
 
 ## 생성되는 내용
 
 | 구분 | 내용 |
 |------|------|
-| 빌드 설정 | 표준프레임워크의 공식 부모 POM 을 상속하는 `pom.xml` |
+| 빌드 설정 | 기본값은 표준프레임워크 부모 POM입니다. `springBootVersion` 을 지정하면 Spring Boot 부모 POM과 Java 17 기준의 MVC 통합 테스트를 생성합니다. 이 조합은 개인 포크의 실험이며 공식 지원을 뜻하지 않습니다. |
 | 공통 설정 | 데이터소스, MyBatis, 트랜잭션, 예외 처리, 메시지, 유효성 검증, 페이지네이션 설정 |
 | 첫 엔티티 | Controller, Service, ServiceImpl, Mapper, VO, MyBatis SQL, 목록 화면과 등록(수정) 화면 |
 | ID 채번 | `EgovTableIdGnrServiceImpl` 설정과 채번 테이블(`IDS`) |

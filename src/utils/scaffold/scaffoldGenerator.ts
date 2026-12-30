@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 import Handlebars from "handlebars";
 import { parseDDL, Column } from "./ddlParser.js";
 import { deriveLabelFromComment, escapePropertiesValue } from "./messageLabel.js";
-import { resolveStack, type StackEntry } from "./stackMatrix.js";
+import { resolveStack, withSpringBoot4, type SpringBoot4Version, type StackEntry } from "./stackMatrix.js";
 import { resolveManifest, type ResolvedFileMapping } from "./manifestLoader.js";
 import { dialectFullType, type Dialect } from "./dialectTypes.js";
 import { assertInsideProject } from "./pathGuard.js";
@@ -23,6 +23,7 @@ export interface ScaffoldParams {
   description: string;
   projectType: "boot" | "war";
   stackVersion: "4.3" | "5.1";
+  springBootVersion?: SpringBoot4Version;
   /**
    * true 이면 첫 엔티티를 첨부파일 연결(`withAttachment`) 형태로 렌더링한다.
    * 인프라 설치는 이 함수가 아니라 도구 계층(`egovScaffoldProject`)이 생성 직후 수행한다.
@@ -54,6 +55,7 @@ export interface ScaffoldContext {
   description: string;
   projectType: "boot" | "war";
   stackVersion: "4.3" | "5.1";
+  boot4: boolean;
   /**
    * 첫 엔티티 여부. 템플릿에서 한 프로젝트당 1개만 있어야 하는 산출물을 분기 처리할 때 사용.
    * `egov_scaffold_project` 의 기본값은 `true`, `egov_add_entity` 는 항상 `false`.
@@ -299,7 +301,8 @@ export function buildContext(params: ScaffoldParams): ScaffoldContext {
 
   const parsed = parseDDL(ddl);
   const rawTableName = extractRawTableName(ddl);
-  const stack = resolveStack(projectType, stackVersion);
+  const baseStack = resolveStack(projectType, stackVersion);
+  const stack = params.springBootVersion ? withSpringBoot4(baseStack, params.springBootVersion) : baseStack;
 
   const parts = packageName.split(".");
   const entityModule = parts[parts.length - 1];
@@ -338,6 +341,7 @@ export function buildContext(params: ScaffoldParams): ScaffoldContext {
     description: description || `eGovFrame ${stackVersion === "5.1" ? "5.1" : "4.3"} ${entityName} Project`,
     projectType,
     stackVersion,
+    boot4: params.springBootVersion !== undefined,
     isPrimaryEntity: params.isPrimaryEntity ?? true,
     entities:
       params.entities ?? [
@@ -419,7 +423,12 @@ export function applyLabels(ctx: ScaffoldContext): void {
  * 새 파일 추가 시 매니페스트 JSON 한 줄만 추가하면 코드 수정 없이 반영된다.
  */
 function getFileManifest(ctx: ScaffoldContext): ResolvedFileMapping[] {
-  return resolveManifest(ctx.stack.manifest, ctx as unknown as Record<string, unknown>);
+  const context = ctx as unknown as Record<string, unknown>;
+  const files = resolveManifest(ctx.stack.manifest, context);
+  if (ctx.stack.testManifest) {
+    files.push(...resolveManifest(ctx.stack.testManifest, context));
+  }
+  return files;
 }
 
 export async function generateScaffoldProject(params: ScaffoldParams): Promise<string> {

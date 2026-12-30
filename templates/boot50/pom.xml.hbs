@@ -13,18 +13,30 @@
 		<groupId>{{stack.starterParentGroupId}}</groupId>
 		<artifactId>{{stack.starterParentArtifactId}}</artifactId>
 		<version>{{stack.starterParentVersion}}</version>
+{{#if boot4}}
+		<relativePath/>
+{{/if}}
 	</parent>
 
 	<properties>
 		<java.version>{{stack.java}}</java.version>
+{{#if boot4}}
+		<maven.compiler.release>${java.version}</maven.compiler.release>
+		<org.egovframe.rte.version>{{stack.rteVersion}}</org.egovframe.rte.version>
+{{/if}}
 	</properties>
 
 	<repositories>
 		<repository>
+{{#if boot4}}
+			<id>central</id>
+			<url>https://repo.maven.apache.org/maven2/</url>
+{{else}}
 			<id>mvn2s</id>
 			<url>https://repo1.maven.org/maven2/</url>
 			<releases><enabled>true</enabled></releases>
 			<snapshots><enabled>true</enabled></snapshots>
+{{/if}}
 		</repository>
 		<repository>
 			<id>egovframe</id>
@@ -34,30 +46,83 @@
 		</repository>
 	</repositories>
 
+{{#if boot4}}
+	<!-- 모든 스타터에서 기본 Logback 대신 Log4j2를 사용합니다. -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-starter</artifactId>
+				<version>{{stack.springBoot}}</version>
+				<exclusions>
+					<exclusion>
+						<groupId>org.springframework.boot</groupId>
+						<artifactId>spring-boot-starter-logging</artifactId>
+					</exclusion>
+				</exclusions>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+{{/if}}
 	<dependencies>
 		<dependency>
 			<groupId>org.egovframe.rte</groupId>
 			<artifactId>egovframe-rte-ptl-mvc</artifactId>
+{{#if boot4}}
+			<version>${org.egovframe.rte.version}</version>
+{{/if}}
 		</dependency>
 		<dependency>
 			<groupId>org.egovframe.rte</groupId>
 			<artifactId>egovframe-rte-psl-dataaccess</artifactId>
+{{#if boot4}}
+			<version>${org.egovframe.rte.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.mybatis</groupId>
+			<artifactId>mybatis-spring</artifactId>
+			<version>4.1.0</version>
+{{/if}}
 		</dependency>
 		<dependency>
 			<groupId>org.egovframe.rte</groupId>
 			<artifactId>egovframe-rte-fdl-idgnr</artifactId>
+{{#if boot4}}
+			<version>${org.egovframe.rte.version}</version>
+{{/if}}
 		</dependency>
 		<dependency>
 			<groupId>org.egovframe.rte</groupId>
 			<artifactId>egovframe-rte-fdl-property</artifactId>
+{{#if boot4}}
+			<version>${org.egovframe.rte.version}</version>
+{{/if}}
 		</dependency>
 		<dependency>
 			<groupId>org.egovframe.rte</groupId>
 			<artifactId>egovframe-rte-ptl-reactive</artifactId>
+{{#if boot4}}
+			<version>${org.egovframe.rte.version}</version>
+			<!-- EgovNullCheck 검증만 사용하므로 WebFlux와 Jackson 2를 가져오지 않습니다. -->
+			<exclusions>
+				<exclusion>
+					<groupId>org.springframework</groupId>
+					<artifactId>spring-webflux</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>com.fasterxml.jackson.core</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
+{{/if}}
 		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+{{#if boot4}}
+			<artifactId>spring-boot-starter-webmvc</artifactId>
+{{else}}
 			<artifactId>spring-boot-starter-web</artifactId>
 			<exclusions>
 				<exclusion>
@@ -65,6 +130,7 @@
 					<artifactId>spring-boot-starter-logging</artifactId>
 				</exclusion>
 			</exclusions>
+{{/if}}
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -136,7 +202,16 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
+{{#if boot4}}
+			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
+{{else}}
 			<artifactId>spring-boot-starter-test</artifactId>
+{{/if}}
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
@@ -159,8 +234,10 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<configuration>
+{{#unless boot4}}
 					<source>${java.version}</source>
 					<target>${java.version}</target>
+{{/unless}}
 					<annotationProcessorPaths>
 						<path>
 							<groupId>org.projectlombok</groupId>

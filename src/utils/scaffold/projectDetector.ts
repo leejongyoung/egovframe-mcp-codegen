@@ -18,7 +18,8 @@
  * | war43  | `<packaging>war</packaging>` 존재                                             |
  * | boot50 | parent `<artifactId>egovframe-boot-starter-parent</artifactId>`               |
  * | boot43 | parent `<artifactId>org.egovframe.boot.starter.parent</artifactId>` (공식 부모) |
- * | boot43 | parent `<artifactId>spring-boot-starter-parent</artifactId>` + RTE 의존성      |
+ * | boot50 | Spring Boot 4 부모 + `egovframe-rte-ptl-mvc` 의존성                            |
+ * | boot43 | Spring Boot 2 부모 + RTE 의존성                                               |
  *
  * boot43 의 두 번째 규칙은 공식 부모로 전환하기 전의 scaffold 가 생성한 프로젝트
  * (spring-boot-starter-parent 직접 상속 + RTE 버전 직접 선언) 를 계속 지원하기 위한 것이다.
@@ -29,11 +30,12 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { ProjectType, StackVersion } from "./stackMatrix.js";
+import { SPRING_BOOT_4_VERSIONS, type ProjectType, type SpringBoot4Version, type StackVersion } from "./stackMatrix.js";
 
 export interface DetectedStack {
   projectType: ProjectType;
   stackVersion: StackVersion;
+  springBootVersion?: SpringBoot4Version;
   /** 디버깅/리포팅용 — 감지 시 사용된 marker 의 간략 설명. */
   reason: string;
 }
@@ -262,6 +264,19 @@ export function detectProjectStack(projectPath: string): DetectedStack {
   }
 
   if (parentArtifactId === "spring-boot-starter-parent") {
+    const version = parentMatch?.[1].match(/<version>\s*([^<]+?)\s*<\/version>/i)?.[1];
+    const springBootVersion = SPRING_BOOT_4_VERSIONS.find((v) => v === version);
+    if (springBootVersion && /<groupId>\s*org\.egovframe\.rte\s*<\/groupId>\s*<artifactId>\s*egovframe-rte-ptl-mvc\s*<\/artifactId>/i.test(pom)) {
+      return {
+        projectType: "boot",
+        stackVersion: "5.1",
+        springBootVersion,
+        reason: `Spring Boot ${version} + egovframe-rte-ptl-mvc → eGovFrame 5.1 Boot 호환성 실험`,
+      };
+    }
+    if (version?.startsWith("4.")) {
+      throw new Error("Spring Boot 4 부모 버전과 eGovFrame 5.1 MVC 의존성을 확인해야 합니다.");
+    }
     // 공식 부모 전환 전 scaffold 가 생성한 4.3 Boot 프로젝트 (legacy).
     // 4.3 Boot 인지 확인하려면 RTE 의존성도 존재해야 한다 (일반 Spring Boot 프로젝트와 구분).
     if (/org\.egovframe\.rte/i.test(pom)) {
@@ -284,6 +299,7 @@ export function detectProjectStack(projectPath: string): DetectedStack {
       "  - <packaging>war</packaging>                                           → eGovFrame 4.3 WAR\n" +
       "  - parent.artifactId=egovframe-boot-starter-parent                       → eGovFrame 5.1 Boot\n" +
       "  - parent.artifactId=org.egovframe.boot.starter.parent                   → eGovFrame 4.3 Boot\n" +
+      "  - Spring Boot 4 부모 + egovframe-rte-ptl-mvc                             → eGovFrame 5.1 Boot 호환성 실험\n" +
       "  - parent.artifactId=spring-boot-starter-parent + org.egovframe.rte      → eGovFrame 4.3 Boot (공식 부모 전환 전 scaffold)\n\n" +
       "이 프로젝트는 표준 eGovFrame scaffold 구조가 아닌 것으로 보입니다. egov_add_entity 는 " +
       "표준 eGovFrame Maven 프로젝트에서만 동작합니다.",

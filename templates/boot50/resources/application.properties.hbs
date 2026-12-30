@@ -59,4 +59,4 @@ egov.security.cors.max-age=1800
 
 # 인증 미도입 상태이므로 Spring Security 기본 계정 자동 생성(generated password 로그) 비활성.
 # 인증 도입 시 이 exclude 를 제거하고 UserDetailsService 를 구성한다.
-spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+spring.autoconfigure.exclude=org.springframework.boot.{{#if boot4}}security.autoconfigure{{else}}autoconfigure.security.servlet{{/if}}.UserDetailsServiceAutoConfiguration

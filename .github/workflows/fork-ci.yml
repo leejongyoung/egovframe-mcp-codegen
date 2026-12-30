@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [work]
   push:
-    branches: [work]
+    branches: [work, feat/spring7-boot4-compat]
 
 permissions:
   contents: read
@@ -39,14 +39,17 @@ jobs:
       - run: npm run test:unit
 
   compile:
-    name: Generated projects (JDK ${{ matrix.java }})
+    name: Generated projects (JDK ${{ matrix.java }}${{ matrix.boot != 'default' && format(', Boot {0}', matrix.boot) || '' }})
     if: github.repository == 'leejongyoung/egovframe-mcp-codegen'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        java: [8, 17, 21, 25]
+        java: [17, 21, 25]
+        boot: [default, '4.1.4', '4.2.1']
+        include:
+          - { java: 8, boot: default }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -68,5 +71,8 @@ jobs:
           node .github/fork-ci/generated-project.mjs 4.3 boot
           node .github/fork-ci/generated-project.mjs 4.3 war
       - name: Compile 5.1 Boot project with added entity
-        if: matrix.java != 8
+        if: matrix.java != 8 && matrix.boot == 'default'
         run: node .github/fork-ci/generated-project.mjs 5.1 boot
+      - name: Verify generated Spring Boot 4 project with added entity
+        if: matrix.boot != 'default'
+        run: node .github/fork-ci/generated-project.mjs 5.1 boot "${{ matrix.boot }}"

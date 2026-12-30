@@ -30,7 +30,8 @@ WAR 와 5.1 의 조합은 지원하지 않습니다. 스택의 정의는 `templa
 | 1 | `<packaging>war</packaging>` | 4.3 WAR |
 | 2 | 부모의 `artifactId` 가 `egovframe-boot-starter-parent` | 5.1 Boot |
 | 3 | 부모의 `artifactId` 가 `org.egovframe.boot.starter.parent` | 4.3 Boot |
-| 4 | 부모가 `spring-boot-starter-parent` 이고 `pom.xml` 에 `org.egovframe.rte` 가 있음 | 4.3 Boot |
+| 4 | 부모가 `spring-boot-starter-parent` 4.1.4 또는 4.2.1이고 `egovframe-rte-ptl-mvc` 에 의존 | 5.1 Boot 호환성 실험 |
+| 5 | 기존 4.3 프로젝트에서 `spring-boot-starter-parent` 2.7과 `org.egovframe.rte` 를 함께 사용 | 4.3 Boot |
 
 어느 조건에도 해당하지 않으면 도구는 표준 eGovFrame 프로젝트가 아니라는 오류로 거부합니다.
 
